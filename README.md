@@ -2,7 +2,7 @@
 
 > For automated checks and local test setup, see the [testing guide](docs/TESTING.md).
 
-Foodwell is a PHP/MariaDB REST API for an online grocery store. Customers browse products, manage carts and place delivery orders; staff manage stock and fulfillment.
+Foodwell is an online grocery demo with a PHP/MariaDB REST API and a browser client. Customers can shop and place delivery orders. Staff can manage stock and cancel eligible orders.
 
 ## Current status
 
@@ -22,7 +22,7 @@ Customers can save and remove favorites from the shop and browse their saved pro
 
 Run `php scripts/check-favorites.php` against a dedicated disposable MariaDB server configured with `SCHEMA_TEST_HOST`, `SCHEMA_TEST_PORT`, `SCHEMA_TEST_USER` and `SCHEMA_TEST_PASS` to verify ownership, pagination and idempotent writes. The script creates and removes its own test database.
 
-Inventory adjustments are the only way to change a product's stock after it is created. Staff and administrators record one with `POST /products/{id}/inventory-adjustments` and a JSON body such as `{"quantityChange": 12, "reason": "restock", "note": "Tuesday delivery"}`. A restock must be positive, damage negative, and a correction can go either way. The product row is locked while the stock changes and the audit row is written in the same transaction, so two adjustments at the same moment never overwrite each other. The acting account and the before/after balances come from the server. A change that would take stock below 0 or above 1,000,000 returns 409 and saves nothing. History is read with paginated `GET /products/{id}/inventory-adjustments` (newest first, limit 20 by default, maximum 100) and `GET /inventory-adjustments/{adjustmentId}`. Adjustments cannot be edited or deleted; fix a mistake with a new `correction`. Customers get 403. Run `php scripts/check-inventory-adjustments.php` with the same `SCHEMA_TEST_*` settings to check permissions, validation, stock limits, pagination and 10 parallel requests (66 checks). `composer test:inventory` runs [the inventory Postman collection](requests/Foodwell_Inventory_Adjustments.postman_collection.json) with Newman on a disposable database (24 requests, 57 assertions; JUnit report in `var/test-results/inventory/`). On the Products page, staff use the **Stock** button on a product row to record an adjustment and page through its history.
+Staff use inventory adjustments to change stock manually. Checkout and cancellation update stock automatically. Staff and administrators record one with `POST /products/{id}/inventory-adjustments` and a JSON body such as `{"quantityChange": 12, "reason": "restock", "note": "Tuesday delivery"}`. A restock must be positive, damage negative, and a correction can go either way. The product row is locked while the stock changes and the audit row is written in the same transaction, so two adjustments at the same moment never overwrite each other. The acting account and the before/after balances come from the server. A change that would take stock below 0 or above 1,000,000 returns 409 and saves nothing. History is read with paginated `GET /products/{id}/inventory-adjustments` (newest first, limit 20 by default, maximum 100) and `GET /inventory-adjustments/{adjustmentId}`. Adjustments cannot be edited or deleted; fix a mistake with a new `correction`. Customers get 403. Run `php scripts/check-inventory-adjustments.php` with the same `SCHEMA_TEST_*` settings to check permissions, validation, stock limits, pagination and 10 parallel requests (66 checks). `composer test:inventory` runs [the inventory Postman collection](requests/Foodwell_Inventory_Adjustments.postman_collection.json) with Newman on a disposable database (24 requests, 57 assertions; JUnit report in `var/test-results/inventory/`). On the Products page, staff use the **Stock** button on a product row to record an adjustment and page through its history.
 
 Customer registration accepts JSON with `firstName`, `lastName`, `email`, `password`, and optional nullable `address`/`phone`. Names are trimmed (1-100 characters); email is trimmed and lowercased (maximum 254 characters). Passwords are 8-72 bytes, are not trimmed, and are stored using bcrypt. Registration always creates an active customer; caller-supplied roles, activation and other unknown fields are rejected. Responses never include passwords or hashes. Successful creation returns 201; malformed/non-object JSON returns 400, duplicate email 409, unsupported/missing Content-Type 415 and invalid fields 422 with `error.details`. JSON is the only implemented customer format. After registering, log in with `POST /api/v1/auth/sessions` (see [Authentication setup](#authentication-setup)).
 
@@ -57,6 +57,12 @@ Totals come from current catalog prices and are not checkout guarantees. Inactiv
 Run `composer test:orders` to verify authenticated checkout on a disposable MariaDB database. For a demonstration, use the [orders and checkout collection](requests/Foodwell_Orders_Checkout.postman_collection.json) or the [checkout walkthrough](docs/CHECKOUT_DEMO.md). Checkout accepts an owned saved address, copies it onto the order, and updates the cart, stock and order history together. See the [checkout handoff](docs/CART_CHECKOUT_HANDOFF.md) for the transaction and locking rules.
 
 Run `php scripts/check-cart.php` with the same SCHEMA_TEST settings as above: 79 checks cover persistence, rollback, stock, item scoping, repeated requests and concurrent additions in temporary databases. No schema reset/migration is needed for these endpoints if the existing 14-table foundation is installed.
+
+### Cancel an order
+
+Sign in as staff or an administrator. Open **Orders**, enter the order number, and select **Find order**. For a pending or packed order, choose **Cancel order** and then **Confirm cancellation**.
+
+Cancellation returns the items to stock and frees one space in the delivery window if the order had a reservation. See the [browser walkthrough](client/README.md#cancel-an-order) for a test you can try with sample data.
 
 ### Delivery-area integration (#37)
 
