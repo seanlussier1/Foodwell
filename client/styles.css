@@ -28,3 +28,6 @@ label.check{display:flex;gap:8px;align-items:center;font-weight:400;color:#65786
 .shop-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .review-comment{white-space:pre-wrap;overflow-wrap:anywhere}
 #products .slot-card button{margin:6px 8px 0 0}
+.order-panel{max-width:560px}.order-panel .inline input{min-width:0}
+.order-confirmation{color:inherit;width:min(420px,calc(100% - 36px))}
+.order-confirmation::backdrop{background:#193c3670}
