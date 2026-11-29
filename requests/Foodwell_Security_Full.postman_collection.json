@@ -1,10 +1,452 @@
 {
     "info": {
         "name": "Foodwell Security and Full API",
-        "description": "Security-first test of the whole Foodwell API (48 operations). Folders: 0 sign-in; 1 authentication, sessions and login throttling; 2 no login on every protected route (401); 3 wrong role (403) with state checks; 4 object-level access between customers; 5 tampering with role/owner/actor/price fields; 6 staff and admin powers and deactivation; 7 injection, bounds and leakage; 8 CORS; 9 the normal customer and staff journey. Run with `composer test:security`, which gives it a fresh disposable database. To send it by hand, reset a disposable database first (`composer db:setup`) and set baseUrl; the login limit is 30 attempts per IP per 15 minutes, so wait 15 minutes between two manual runs.",
+        "description": "Start with Class Demo - Error Cases for a short walkthrough using sample accounts. Security-first test of the whole Foodwell API (48 operations). Folders: 0 sign-in; 1 authentication, sessions and login throttling; 2 no login on every protected route (401); 3 wrong role (403) with state checks; 4 object-level access between customers; 5 tampering with role/owner/actor/price fields; 6 staff and admin powers and deactivation; 7 injection, bounds and leakage; 8 CORS; 9 the normal customer and staff journey. Run with `composer test:security`, which gives it a fresh disposable database. To send it by hand, reset a disposable database first (`composer db:setup`) and set baseUrl; the login limit is 30 attempts per IP per 15 minutes, so wait 15 minutes between two manual runs.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "item": [
+        {
+            "name": "Class Demo - Error Cases",
+            "description": "For the class demo, set baseUrl to your local API and use a freshly seeded disposable database with order 900 pending and order 901 owned by Sam. Run this folder by itself or send its requests in order, starting with both sign-ins. Read the response status and the error message in Postman. See folder 1 for the multi-request 429 login throttling test and scripts/check-catalog-integrity.php for the controlled database failure check.",
+            "item": [
+                {
+                    "name": "Setup - Sign in as Alex (customer)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/auth/sessions",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\": \"alex@example.com\", \"password\": \"FoodwellDemo!2026\"}"
+                        },
+                        "description": "Run first to save the customer session for the permission checks."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                                    "pm.collectionVariables.set(\"alex\", pm.response.json().accessToken);",
+                                    "pm.test(\"Returns a Bearer token and an expiry\", () => { const b = pm.response.json(); pm.expect(b.tokenType).to.eql(\"Bearer\"); pm.expect(b.accessToken).to.match(/^[0-9a-f]{64}$/); pm.expect(b.expiresAt).to.be.a(\"string\"); });",
+                                    "pm.test(\"Role is customer\", () => pm.expect(pm.response.json().customer.role).to.eql(\"customer\"));",
+                                    "pm.test(\"No secret or internal detail in the body\", () => { const t = pm.response.text(); [\"password\", \"Hash\", \"SQLSTATE\", \"Stack trace\", \"PDOException\", \"token_hash\", \"/src/\"].forEach(w => pm.expect(t, w).to.not.include(w)); });",
+                                    "pm.test(\"Protected response is not cached (Cache-Control: no-store)\", () => pm.expect(pm.response.headers.get(\"Cache-Control\") || \"\").to.include(\"no-store\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Setup - Sign in as Taylor (staff)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/auth/sessions",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\": \"staff@example.com\", \"password\": \"FoodwellDemo!2026\"}"
+                        },
+                        "description": "Run second to save the staff session for order and product checks."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                                    "pm.collectionVariables.set(\"staff\", pm.response.json().accessToken);",
+                                    "pm.test(\"Returns a Bearer token and an expiry\", () => { const b = pm.response.json(); pm.expect(b.tokenType).to.eql(\"Bearer\"); pm.expect(b.accessToken).to.match(/^[0-9a-f]{64}$/); pm.expect(b.expiresAt).to.be.a(\"string\"); });",
+                                    "pm.test(\"Role is staff\", () => pm.expect(pm.response.json().customer.role).to.eql(\"staff\"));",
+                                    "pm.test(\"No secret or internal detail in the body\", () => { const t = pm.response.text(); [\"password\", \"Hash\", \"SQLSTATE\", \"Stack trace\", \"PDOException\", \"token_hash\", \"/src/\"].forEach(w => pm.expect(t, w).to.not.include(w)); });",
+                                    "pm.test(\"Protected response is not cached (Cache-Control: no-store)\", () => pm.expect(pm.response.headers.get(\"Cache-Control\") || \"\").to.include(\"no-store\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "401 - Missing sign-in",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/customers",
+                        "description": "A protected endpoint asks for a Bearer token. Show the WWW-Authenticate header."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                                    "pm.test(\"Asks for a Bearer token (WWW-Authenticate)\", () => pm.expect(pm.response.headers.get(\"WWW-Authenticate\") || \"\").to.include(\"Bearer\"));",
+                                    "pm.test(\"Error body carries the X-Request-ID\", () => pm.expect(pm.response.json().error.requestId).to.eql(pm.response.headers.get(\"X-Request-ID\")));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "403 - Customer cannot cancel an order",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{alex}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/orders/900",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"status\": \"cancelled\"}"
+                        },
+                        "description": "Alex owns order 900. Cancelling it requires staff or administrator access."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                                    "pm.test(\"Error body carries the X-Request-ID\", () => pm.expect(pm.response.json().error.requestId).to.eql(pm.response.headers.get(\"X-Request-ID\")));",
+                                    "pm.test(\"Protected response is not cached (Cache-Control: no-store)\", () => pm.expect(pm.response.headers.get(\"Cache-Control\") || \"\").to.include(\"no-store\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "403 - Customer cannot read another customer's order",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{alex}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/orders/901",
+                        "description": "Alex is signed in. Order 901 belongs to Sam."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "409 - Pending order cannot skip to delivered",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{staff}}"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/orders/900",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"status\":\"delivered\"}"
+                        },
+                        "description": "Taylor is allowed to manage orders. Order 900 is pending, so this status change is invalid."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                                    "const response = pm.response.json();"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "200 - Confirm order 900 is still pending",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{staff}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/orders/900/status-events",
+                        "description": "Run after the 403 and 409. The last status event should still be pending."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                                    "pm.test(\"No cancellation event\", () => pm.expect(pm.response.text()).to.not.include(\"cancelled\"));",
+                                    "pm.test(\"Latest order status is pending\", () => { const events = pm.response.json().data; pm.expect(events[events.length - 1].newStatus).to.eql(\"pending\"); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "400 - Malformed JSON",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{staff}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/products",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"name\": \"Oops\","
+                        },
+                        "description": "The server cannot parse the request. Match the request ID in the error body to the X-Request-ID header."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                                    "pm.test(\"Error body carries the X-Request-ID\", () => pm.expect(pm.response.json().error.requestId).to.eql(pm.response.headers.get(\"X-Request-ID\")));",
+                                    "pm.test(\"No secret or internal detail in the body\", () => { const t = pm.response.text(); [\"password\", \"Hash\", \"SQLSTATE\", \"Stack trace\", \"PDOException\", \"token_hash\", \"/src/\"].forEach(w => pm.expect(t, w).to.not.include(w)); });"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "404 - Route does not exist",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/admin",
+                        "description": "The API returns a JSON error for an unknown route."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                                    "pm.test(\"Error is the documented JSON envelope\", () => pm.expect(pm.response.json()).to.have.property(\"error\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "405 - Status history only accepts GET",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/orders/900/status-events",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"status\": \"delivered\"}"
+                        },
+                        "description": "Shows the Allow header. The status history endpoint is read-only."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));",
+                                    "pm.test(\"Allow lists GET only\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"GET\"));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "406 - Unsupported response format",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "text/html"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/products/101",
+                        "description": "The Accept header asks for a response format the product endpoint does not provide."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 406\", () => pm.response.to.have.status(406));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "415 - Unsupported request format",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "text/plain"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/auth/sessions",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"email\": \"alex@example.com\", \"password\": \"FoodwellDemo!2026\"}"
+                        },
+                        "description": "This login request declares a non-JSON Content-Type."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 415\", () => pm.response.to.have.status(415));",
+                                    "pm.test(\"Error body carries the X-Request-ID\", () => pm.expect(pm.response.json().error.requestId).to.eql(pm.response.headers.get(\"X-Request-ID\")));"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "422 - Product price fails validation",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Authorization",
+                                "value": "Bearer {{staff}}"
+                            }
+                        ],
+                        "url": "{{baseUrl}}/products",
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\"name\": \"Bad Price\", \"price\": -1, \"categoryId\": 2}"
+                        },
+                        "description": "The JSON can be read, but the negative price is invalid. Show the price field in error.details."
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                                    "pm.test(\"422 names the field price\", () => pm.expect(pm.response.json().error.details).to.have.property(\"price\"));"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
         {
             "name": "0. Setup: sign in the four seed accounts",
             "description": "Seeded accounts: 7 Alex and 8 Sam (customers), 9 staff, 10 admin.",
