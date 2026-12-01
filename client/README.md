@@ -1,6 +1,8 @@
-> The main navigation opens Shop, Delivery and Account in one workspace. Staff and administrators also see Customers and Products. Sign in from Account; the session stays in memory while navigating and ends when the page is reloaded.
+# Foodwell browser client
 
-# Customer dashboard (Lab 7 Part 4)
+Use **Shop** and **Delivery** to shop and check delivery windows. After you sign in, use **Account** to manage your session. Staff and administrators also see **Customers**, **Products**, and **Orders**. Reloading the page signs you out.
+
+## Shopping and checkout
 
 New customers can choose **Sign in → Create an account**, enter their name, email and password, and then sign in. Registration uses the public customer endpoint and does not accept role or activation fields. The form checks matching passwords and displays API validation or duplicate-email errors. Use synthetic accounts when testing locally.
 
@@ -12,7 +14,17 @@ Choose **View reviews** on a product to read its reviews. Signed-in customers ca
 
 See [checkout demonstration and evidence](../docs/CHECKOUT_DEMO.md) for the PHP consumer, concurrent booking check and manifest contribution.
 
-This directory contains Sean's customer client. Products and categories remain the other owners' sections; they are not implemented by this client.
+## Cancel an order
+
+1. Sign in with a staff or administrator account.
+2. Open **Orders**, enter the order number, and select **Find order**. You can get the number from the checkout confirmation.
+3. If the status is **pending** or **packed**, select **Cancel order**. Choose **Confirm cancellation** to finish or **Keep order** to leave it as it is.
+
+After you confirm, the status changes to **cancelled** and the items go back into stock. If the order had a delivery window, one space opens up in that window. Once an order is out for delivery, the cancel button is unavailable.
+
+To try this locally, use the [demo accounts](../README.md#4-choose-a-fresh-installation-or-an-upgrade). As a customer, note the product's stock count and the number of spaces in a delivery window, then place a sample order using that window. Sign out, sign in as staff, and cancel the order. Finally, sign back in as a customer and check **Shop** and **Check delivery windows** to see that both counts are back to their starting values.
+
+## Products and delivery
 
 The Products page (`products.html`, Will) is visible to staff and administrators. It lists, filters and pages the catalog, creates and edits products, deactivates and deletes them, and previews a product as JSON, XML or YAML. Its **Stock** button opens the inventory-adjustment panel: choose restock, damage or correction, enter the quantity (and an optional note), check the live "before → after" preview, then record it. The panel shows the product's history newest first, five changes per page. Browser checks mirror the API rules; tick **Skip browser checks** to send the values as typed and show the server's 422 or 409.
 

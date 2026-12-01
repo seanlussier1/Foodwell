@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foodwell | Orders</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="auth.js"></script>
+  <script defer src="orders.js"></script>
+</head>
+<body data-page="orders">
+  <main>
+    <div class="intro">
+      <h1>Orders</h1>
+    </div>
+    <p id="order-access" class="notice">Sign in as staff or an administrator to manage orders.</p>
+    <section id="order-workspace" class="panel order-panel" aria-labelledby="find-order-heading" hidden>
+      <h2 id="find-order-heading">Find an order</h2>
+      <p id="order-message" role="status" class="feedback" hidden></p>
+      <form id="find-order-form">
+        <label for="order-number">Order number</label>
+        <div class="inline">
+          <input id="order-number" inputmode="numeric" maxlength="10" required>
+          <button id="find-order" type="submit">Find order</button>
+        </div>
+      </form>
+
+      <section id="order-result" class="shop-section" aria-labelledby="order-heading" hidden>
+        <h2 id="order-heading"></h2>
+        <p>Current status: <strong id="order-status"></strong></p>
+        <button id="cancel-order" class="secondary danger" type="button" hidden>Cancel order</button>
+        <dialog id="cancel-order-dialog" class="panel order-confirmation" aria-labelledby="cancel-order-heading" aria-describedby="cancel-order-details">
+          <h2 id="cancel-order-heading"></h2>
+          <p id="cancel-order-details">This returns the items to stock and frees any reserved delivery space.</p>
+          <form method="dialog" class="form-actions">
+            <button type="submit" class="secondary" autofocus>Keep order</button>
+            <button id="confirm-cancellation" type="button" class="secondary danger">Confirm cancellation</button>
+          </form>
+        </dialog>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

@@ -150,8 +150,7 @@ if ($base !== '' && str_starts_with($path, $base . '/')) {
 
 const API_PREFIX = '/api/v1';
 
-// The Wamp root rewrite intentionally hides repository folders. Expose only
-// these three client assets, not the /client directory or arbitrary files.
+// The Wamp root rewrite intentionally hides repository folders. Serve the listed client assets.
 if ($path === '/client' && !str_ends_with((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/')) {
     header('Location: ' . $base . '/client/', true, 302);
     return;
@@ -172,6 +171,8 @@ $clientAssets = [
     '/client/delivery.js' => ['delivery.js', 'text/javascript; charset=utf-8'],
     '/client/products.html' => ['products.html', 'text/html; charset=utf-8'],
     '/client/products.js' => ['products.js', 'text/javascript; charset=utf-8'],
+    '/client/orders.html' => ['orders.html', 'text/html; charset=utf-8'],
+    '/client/orders.js' => ['orders.js', 'text/javascript; charset=utf-8'],
     '/client/shop.html' => ['shop.html', 'text/html; charset=utf-8'],
     '/client/shop.js' => ['shop.js', 'text/javascript; charset=utf-8'],
 ];
