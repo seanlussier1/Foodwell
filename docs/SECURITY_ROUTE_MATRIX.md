@@ -89,6 +89,7 @@ Resource owner: **Mohamed**.
 | Method | Path | Who should be allowed | What works today | Important check |
 |---|---|---|---|---|
 
+| GET | `/orders` | Staff or administrator | Bearer session enforced | Lists every customer's orders; `status=active`, one exact status, `page` and `limit` only. Customers get 403. |
 | POST | `/orders` | Owner or administrator | Bearer session enforced | The caller must be the customer in `customerId` (or an administrator); a missing or invalid `customerId` is 422 before the check. Staff get 403. |
 | GET | `/orders/{id}` | Owner or administrator | Bearer session enforced | An unknown order is 404 before the check. Staff get 403 here; they use the status-events and status-update routes. |
 | PATCH | `/orders/{id}` | Staff or administrator | Bearer session enforced | Record the signed-in actor on each status change. |

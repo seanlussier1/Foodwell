@@ -14,6 +14,39 @@
       <h1>Orders</h1>
     </div>
     <p id="order-access" class="notice">Sign in as staff or an administrator to manage orders.</p>
+
+    <!-- List of every customer's orders (staff and administrators only). -->
+    <section id="order-list-panel" class="panel order-list-panel" aria-labelledby="order-list-heading" hidden>
+      <div class="section-head">
+        <h2 id="order-list-heading">All orders</h2>
+        <button id="refresh-orders" class="secondary" type="button">Refresh</button>
+      </div>
+      <label for="order-filter">Show
+        <select id="order-filter">
+          <option value="active" selected>Current orders (pending, packed, out for delivery)</option>
+          <option value="">All orders</option>
+          <option value="pending">Pending</option>
+          <option value="packed">Packed</option>
+          <option value="out_for_delivery">Out for delivery</option>
+          <option value="delivered">Delivered</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+      </label>
+      <p id="order-list-message" role="status" class="feedback" hidden></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Order</th><th>Customer</th><th>Placed</th><th>Items</th><th>Total</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody id="order-rows"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <button id="orders-previous" class="secondary" type="button">Previous</button>
+        <span id="orders-page"></span>
+        <button id="orders-next" class="secondary" type="button">Next</button>
+      </div>
+    </section>
     <section id="order-workspace" class="panel order-panel" aria-labelledby="find-order-heading" hidden>
       <h2 id="find-order-heading">Find an order</h2>
       <p id="order-message" role="status" class="feedback" hidden></p>

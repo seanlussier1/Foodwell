@@ -31,3 +31,4 @@ label.check{display:flex;gap:8px;align-items:center;font-weight:400;color:#65786
 .order-panel{max-width:560px}.order-panel .inline input{min-width:0}
 .order-confirmation{color:inherit;width:min(420px,calc(100% - 36px))}
 .order-confirmation::backdrop{background:#193c3670}
+.order-list-panel{margin-bottom:24px}.order-list-panel label{max-width:420px;margin:12px 0 16px}
