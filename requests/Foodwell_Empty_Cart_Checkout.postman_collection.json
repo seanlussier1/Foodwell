@@ -1,0 +1,92 @@
+{
+    "info": {
+        "name": "Foodwell - Empty cart checkout",
+        "description": "Checkout with an empty cart returns 409. Send the two requests in order: the first signs in as Sam (customer 8, whose cart is empty in the seed data) and saves his token; the second tries to check out. If Sam's cart is not empty, the second request creates a real order instead: reseed the database or remove his cart items first.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "item": [
+        {
+            "name": "1 - Sign in as Sam",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "url": "{{baseUrl}}/auth/sessions",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\"email\": \"sam@example.com\", \"password\": \"FoodwellDemo!2026\"}"
+                },
+                "description": "Saves Sam's session token in the samToken variable for the next request."
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                            "pm.collectionVariables.set(\"samToken\", pm.response.json().accessToken);"
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "name": "2 - 409 Checkout with an empty cart",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Accept",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    },
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{samToken}}"
+                    }
+                ],
+                "url": "{{baseUrl}}/orders",
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"customerId\": 8,\n    \"deliverySlotId\": 304,\n    \"deliveryAddress\": \"456 Sample Avenue, Montreal, QC\"\n}"
+                },
+                "description": "The request is valid (right account, real slot, an address), but Sam's cart has nothing in it, so the current state forbids it: 409 Conflict. No order, slot booking or stock change is made."
+            },
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "type": "text/javascript",
+                        "exec": [
+                            "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                            "pm.test(\"Says the cart is empty\", () => pm.expect(pm.response.json().error.message).to.eql(\"Cannot checkout because the cart is empty.\"));",
+                            "pm.test(\"Error has a requestId for the logs\", () => pm.expect(pm.response.json().error.requestId).to.match(/^[0-9a-f]{32}$/));"
+                        ]
+                    }
+                }
+            ]
+        }
+    ],
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:8888/api/v1"
+        },
+        {
+            "key": "samToken",
+            "value": ""
+        }
+    ]
+}

@@ -1403,6 +1403,90 @@ paths:
       x-security-enforcement: enforced
       description: 'Requires an active bearer session with the owner or administrator permission.'
   /orders:
+    get:
+      tags:
+      - implemented
+      - Order history
+      x-status: implemented
+      summary: List every customer's orders (staff and administrators)
+      description: >
+        Newest first, with the order ID breaking timestamp ties. Each row is a summary;
+        GET /orders/{id} returns the full order with its item lines. status=active means
+        pending, packed or out_for_delivery. Any other query parameter returns 400.
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum: [active, pending, packed, out_for_delivery, delivered, cancelled]
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 4294967295
+          default: 1
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+      responses:
+        '200':
+          description: One page of order summaries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, customerId, customerName, customerEmail, deliverySlotId, status, itemCount, total, createdAt]
+                      properties:
+                        id: {type: integer}
+                        customerId: {type: integer}
+                        customerName: {type: string}
+                        customerEmail: {type: string, format: email}
+                        deliverySlotId: {type: integer, nullable: true}
+                        status: {$ref: '#/components/schemas/OrderStatus'}
+                        itemCount: {type: integer, minimum: 0}
+                        total: {type: number}
+                        createdAt: {type: string}
+                  meta:
+                    type: object
+                    required: [page, limit, total, totalPages]
+                    properties:
+                      page: {type: integer}
+                      limit: {type: integer}
+                      total: {type: integer}
+                      totalPages: {type: integer}
+        '400':
+          description: Invalid status filter, pagination or unknown query parameter
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Authentication required
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          description: Permission denied (customers)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      operationId: get__orders
+      security:
+      - BearerSession: []
+      x-access: staff_or_admin
     post:
       tags:
       - implemented

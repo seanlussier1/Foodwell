@@ -259,6 +259,8 @@ try {
     $router->get(API_PREFIX . '/categories/{id}', [$categories, 'show'], $catalogFormats);
     $router->post(API_PREFIX . '/categories', $authorization->protect([$categories, 'store'], 'staff'), $catalogFormats);
     $router->delete(API_PREFIX . '/categories/{id}', $authorization->protect([$categories, 'destroy'], 'staff'), $catalogFormats);
+    // Staff and administrators list every customer's orders (newest first, filter by status).
+    $router->get(API_PREFIX . '/orders', $authorization->protect([$orders, 'index'], 'staff'));
     $router->post(API_PREFIX . '/orders', $authorization->protect([$orders, 'create'], 'checkout'));
     $router->get(API_PREFIX . '/orders/{id}', $authorization->protect([$orders, 'show'], 'order'));
     $router->patch(API_PREFIX . '/orders/{id}', $authorization->protect([$orders, 'updateStatus'], 'staff'));
