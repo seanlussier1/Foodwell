@@ -12,7 +12,7 @@ Pushes to `main` and pull requests targeting `main` run the GitHub Actions workf
 
 To run the integration suite locally, use a **dedicated disposable MariaDB server** with permission to create and drop databases. Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` and the corresponding `SCHEMA_TEST_HOST`, `SCHEMA_TEST_PORT`, `SCHEMA_TEST_USER`, `SCHEMA_TEST_PASS`, then set `FOODWELL_DISPOSABLE_TESTS=1` and run `composer test:integration`. The original product regression resets `DB_NAME` and `foodwell_empty`; never point the suite at shared or production data. Run `composer test:unit` and `node --test tests/client/*.test.js` separately. Individual scripts remain available for focused work.
 
-The database has **14 tables** and the [OpenAPI contract](docs/openapi.yaml) documents **48 operations** with all **48 implemented**.
+The database has **15 tables**, including `auth_login_limits`. The [OpenAPI contract](docs/openapi.yaml) documents **48 implemented operations**.
 
 Implemented features include products, categories, delivery slots, delivery-area lookup, customer accounts, saved addresses, favorites, product reviews, inventory adjustments, carts, checkout and order history. Protected routes require a bearer session and return **401** without a working login or **403** for the wrong account or role. See the [permission matrix](docs/SECURITY_ROUTE_MATRIX.md).
 
@@ -56,7 +56,7 @@ Totals come from current catalog prices and are not checkout guarantees. Inactiv
 
 Run `composer test:orders` to verify authenticated checkout on a disposable MariaDB database. For a demonstration, use the [orders and checkout collection](requests/Foodwell_Orders_Checkout.postman_collection.json) or the [checkout walkthrough](docs/CHECKOUT_DEMO.md). Checkout accepts an owned saved address, copies it onto the order, and updates the cart, stock and order history together. See the [checkout handoff](docs/CART_CHECKOUT_HANDOFF.md) for the transaction and locking rules.
 
-Run `php scripts/check-cart.php` with the same SCHEMA_TEST settings as above: 79 checks cover persistence, rollback, stock, item scoping, repeated requests and concurrent additions in temporary databases. No schema reset/migration is needed for these endpoints if the existing 14-table foundation is installed.
+Run `php scripts/check-cart.php` with the same SCHEMA_TEST settings as above. The 79 checks cover persistence, rollback, stock, item scoping, repeated requests and concurrent additions in temporary databases. For an existing installation, follow the [upgrade instructions](#4-choose-a-fresh-installation-or-an-upgrade) before signing in.
 
 ### Cancel an order
 
@@ -157,6 +157,12 @@ This Wamp installation uses MariaDB port **3307**. Other machines may use **3306
 
 Leave `APP_BASE_PATH` empty for `composer start`. The template uses portable defaults, so adjust the port before connecting.
 
+Login requires a private `AUTH_LIMITER_SECRET` of at least 32 characters. For a new installation, generate one locally and paste the output after `AUTH_LIMITER_SECRET=` in `.env`. Keep the same value across workers.
+
+```powershell
+php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
+```
+
 ### 4. Choose a fresh installation or an upgrade
 
 **Fresh or disposable development database:**
@@ -173,9 +179,12 @@ The seed creates 4 categories, 10 products, 4 demo accounts, 2 inactive sessions
 
 | Existing schema | Import in order |
 |---|---|
-| Original two-table Build 1 | `database/migrations/002_full_project.sql`, then `database/migrations/003_project_expansion.sql` |
-| Nine-table foundation | Only `database/migrations/003_project_expansion.sql` |
-| Expanded 14-table schema | No migration needed |
+| Original two-table Build 1 | `002_full_project.sql`, then `003_project_expansion.sql`, then `004_auth_login_limits.sql` |
+| Nine-table foundation | `003_project_expansion.sql`, then `004_auth_login_limits.sql` |
+| Expanded 14-table schema without `auth_login_limits` | `004_auth_login_limits.sql` only |
+| Current 15-table schema including `auth_login_limits` | No migration needed |
+
+All migration files are in [database/migrations](database/migrations/). Migration 004 creates the shared login counters. Fresh installs already include this table.
 
 Run each migration once. Do not import `schema.sql` or the full seed over existing data. MariaDB schema changes commit automatically; restore your backup if an upgrade fails partway. Migration 003 adds baseline events for existing order states without inventing their earlier history.
 
@@ -185,7 +194,7 @@ Run each migration once. Do not import `schema.sql` or the full seed over existi
 composer start
 ```
 
-Open [the product page](http://localhost:8080/), load the product list, then look up product `101`. In phpMyAdmin, select `foodwell` to inspect the 14 tables and seeded records.
+Open [the Foodwell client](http://localhost:8080/client/) and sign in with a demo account. Check [product 101](http://localhost:8080/api/v1/products/101) for Whole Milk 2L. In phpMyAdmin, select `foodwell` to inspect the 15 tables and seeded records.
 
 For Apache instead, set the site DocumentRoot to `public/`, enable `mod_rewrite`, and allow the supplied `.htaccess`. If using an Apache subfolder URL, set `APP_BASE_PATH` to that URL prefix, such as `/foodwell-api`.
 
@@ -201,7 +210,7 @@ php scripts/check-schema.php
 
 The test account needs CREATE/DROP DATABASE privileges. It defaults to an empty password; set `SCHEMA_TEST_PASS` locally if needed. The checks do not load `.env` or modify its configured application database. They create a random temporary database and remove it afterward.
 
-The expanded schema passed 72 checks covering migrations, data preservation, fresh/upgraded definitions, seed relationships, constraints and existing product repository response compatibility. The 45-operation document also passed OpenAPI 3.0 validation. These are foundation checks, not evidence that planned endpoints work.
+Run `php scripts/check-upgrade-paths.php` with the same settings to compare the two-, nine- and fourteen-table upgrade paths with a fresh installation. See the [database guide](database/README.md) for details.
 
 **Original API checks:**
 
@@ -225,7 +234,7 @@ Request path: browser → `public/index.php` → router → controller → repos
 
 ## Authentication setup
 
-Set `AUTH_LIMITER_SECRET` to a unique, randomly generated secret of at least 32 characters in the environment or `.env`. Keep it private and consistent across all application workers. Without it login returns 503. Apply `database/migrations/004_auth_login_limits.sql` to existing databases; fresh schema includes it. Expire old limiter entries using an operator scheduled task such as `DELETE FROM auth_login_limits WHERE window_start < UTC_TIMESTAMP() - INTERVAL 7 DAY`. Protect database access and logs. Login uses REMOTE_ADDR, not forwarded headers. Use HTTPS outside local development.
+Set `AUTH_LIMITER_SECRET` to a unique, randomly generated secret of at least 32 characters in the environment or `.env`. Keep it private and consistent across all application workers. Without it login returns 503. If the database lacks `auth_login_limits`, follow the [upgrade instructions](#4-choose-a-fresh-installation-or-an-upgrade). Expire old limiter entries using an operator scheduled task such as `DELETE FROM auth_login_limits WHERE window_start < UTC_TIMESTAMP() - INTERVAL 7 DAY`. Protect database access and logs. Login uses REMOTE_ADDR, not forwarded headers. Use HTTPS outside local development.
 
 Customer, cart and order routes use these sessions for their permission checks; see [Authorization (#46)](#authorization-46).
 
