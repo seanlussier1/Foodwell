@@ -17,6 +17,18 @@
   const cancelDialog = document.getElementById('cancel-order-dialog');
   const cancelHeading = document.getElementById('cancel-order-heading');
   const confirmButton = document.getElementById('confirm-cancellation');
+  // Order list (the panel above the lookup).
+  const listPanel = document.getElementById('order-list-panel');
+  const listFilter = document.getElementById('order-filter');
+  const listMessage = document.getElementById('order-list-message');
+  const listRows = document.getElementById('order-rows');
+  const refreshButton = document.getElementById('refresh-orders');
+  const previousButton = document.getElementById('orders-previous');
+  const nextButton = document.getElementById('orders-next');
+  const pageLabel = document.getElementById('orders-page');
+  const LIST_LIMIT = 10;
+  let listPage = 1;
+  let listRequest = 0; // counts list requests so an older, slower answer can't overwrite a newer one
   let currentOrderId = null;
   let busy = false;
 
@@ -48,12 +60,121 @@
   function updateAccess() {
     const allowed = canManageOrders();
     workspace.hidden = !allowed;
+    listPanel.hidden = !allowed;
     accessNotice.hidden = allowed;
     if (!allowed) {
       clearOrder();
       showMessage();
+      listRows.replaceChildren();
+      listRequest++; // ignore any list answer still on its way for the old account
+    } else {
+      loadOrders(1);
     }
   }
+
+  function showListMessage(text = '', error = false) {
+    listMessage.textContent = text;
+    listMessage.classList.toggle('error', error);
+    listMessage.hidden = !text;
+  }
+
+  // Builds a table cell. textContent (never innerHTML) is used on purpose:
+  // customer names come from users, so they must be shown as plain text.
+  function cell(text, className) {
+    const td = document.createElement('td');
+    td.textContent = text;
+    if (className) td.className = className;
+    return td;
+  }
+
+  // Fills the order list from GET /orders for the chosen filter and page.
+  async function loadOrders(page = listPage) {
+    if (!canManageOrders()) return;
+    const requestNumber = ++listRequest;
+    const actor = auth.customer();
+    const query = new URLSearchParams({ page: String(page), limit: String(LIST_LIMIT) });
+    if (listFilter.value) query.set('status', listFilter.value);
+
+    refreshButton.disabled = true;
+    previousButton.disabled = true;
+    nextButton.disabled = true;
+    showListMessage('Loading orders…');
+    try {
+      const result = await request(`/orders?${query}`);
+      // A newer request started, or someone else signed in: drop this answer.
+      if (requestNumber !== listRequest || auth.customer() !== actor) return;
+
+      // The last order on this page was just cancelled away: step back a page.
+      if (result.data.length === 0 && page > 1) {
+        loadOrders(page - 1);
+        return;
+      }
+      listPage = result.meta.page;
+      const rows = result.data.map(order => {
+        const row = document.createElement('tr');
+        const customer = cell('');
+        const name = document.createElement('span');
+        name.className = 'customer-name';
+        name.textContent = order.customerName;
+        const email = document.createElement('span');
+        email.className = 'customer-email';
+        email.textContent = order.customerEmail;
+        customer.append(name, email);
+
+        const status = cell('');
+        const pill = document.createElement('span');
+        pill.className = 'status-pill' + (['delivered', 'cancelled'].includes(order.status) ? ' inactive' : '');
+        pill.textContent = order.status.replace(/_/g, ' ');
+        status.append(pill);
+
+        // "Open" puts the number into the lookup form below and looks it up,
+        // so staff can cancel it with the existing button.
+        const actions = cell('');
+        const open = document.createElement('button');
+        open.type = 'button';
+        open.className = 'secondary';
+        open.textContent = 'Open';
+        open.addEventListener('click', () => {
+          orderNumber.value = String(order.id);
+          clearOrder();
+          form.requestSubmit();
+          workspace.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        actions.append(open);
+
+        row.append(
+          cell(`#${order.id}`),
+          customer,
+          cell(order.createdAt),
+          cell(String(order.itemCount)),
+          cell(`$${order.total.toFixed(2)}`),
+          status,
+          actions,
+        );
+        return row;
+      });
+      listRows.replaceChildren(...rows);
+
+      const { total, totalPages } = result.meta;
+      pageLabel.textContent = total === 0 ? '' : `Page ${listPage} of ${totalPages} · ${total} order${total === 1 ? '' : 's'}`;
+      previousButton.disabled = listPage <= 1;
+      nextButton.disabled = listPage >= totalPages;
+      showListMessage(total === 0 ? 'No orders match this filter.' : '');
+    } catch (error) {
+      if (requestNumber === listRequest && auth.customer() === actor) {
+        listRows.replaceChildren();
+        pageLabel.textContent = '';
+        showListMessage(error.message, true);
+      }
+    } finally {
+      if (requestNumber === listRequest) refreshButton.disabled = false;
+    }
+  }
+
+  listFilter.addEventListener('change', () => loadOrders(1));
+  refreshButton.addEventListener('click', () => loadOrders(listPage));
+  previousButton.addEventListener('click', () => loadOrders(listPage - 1));
+  nextButton.addEventListener('click', () => loadOrders(listPage + 1));
 
   function setBusy(value) {
     busy = value;
@@ -135,6 +256,7 @@
       if (auth.customer() !== actor) return;
       showOrder(id, order.status);
       showMessage(`Order #${id} was cancelled.`);
+      loadOrders(listPage); // the cancelled order leaves the "current orders" list
     } catch (error) {
       if (auth.customer() === actor) {
         clearOrder();

@@ -132,6 +132,66 @@ final class OrderRepository
         return array_map(fn(array $order): array => $this->formatOrder($order), $query->fetchAll());
     }
 
+    /**
+     * Lists every customer's orders for the staff Orders page, newest first.
+     *
+     * $statuses is the list of statuses to show (for example only the current
+     * ones), or null to show every order. Each row is a short summary: who
+     * ordered, when, how many items, the total and the status. The full order
+     * with its item lines stays on GET /orders/{id}, so this list does not run
+     * one extra query per order.
+     *
+     * Returns ['data' => rows for this page, 'total' => matching orders overall].
+     */
+    public function listAll(?array $statuses, int $page, int $limit): array
+    {
+        $where = '';
+        $values = [];
+        if ($statuses !== null) {
+            // One "?" per status keeps every value out of the SQL text itself.
+            $where = ' WHERE o.status IN (' . implode(', ', array_fill(0, count($statuses), '?')) . ')';
+            $values = array_values($statuses);
+        }
+
+        // Count first, so the page knows how many pages there are.
+        $count = $this->pdo->prepare('SELECT COUNT(*) FROM orders o' . $where);
+        $count->execute($values);
+        $total = (int) $count->fetchColumn();
+
+        // The id breaks ties between orders placed in the same second,
+        // so paging never shows an order twice or skips one.
+        $query = $this->pdo->prepare(
+            'SELECT o.id, o.customer_id, c.first_name, c.last_name, c.email,
+                    o.delivery_slot_id, o.status, o.total, o.created_at,
+                    (SELECT COALESCE(SUM(i.quantity), 0) FROM order_items i WHERE i.order_id = o.id) AS item_count
+             FROM orders o
+             JOIN customers c ON c.id = o.customer_id' . $where . '
+             ORDER BY o.created_at DESC, o.id DESC
+             LIMIT ? OFFSET ?'
+        );
+        $position = 1;
+        foreach ($values as $value) {
+            $query->bindValue($position++, $value);
+        }
+        $query->bindValue($position++, $limit, PDO::PARAM_INT);
+        $query->bindValue($position, ($page - 1) * $limit, PDO::PARAM_INT);
+        $query->execute();
+
+        $rows = array_map(static fn (array $order): array => [
+            'id' => (int) $order['id'],
+            'customerId' => (int) $order['customer_id'],
+            'customerName' => trim($order['first_name'] . ' ' . $order['last_name']),
+            'customerEmail' => $order['email'],
+            'deliverySlotId' => $order['delivery_slot_id'] === null ? null : (int) $order['delivery_slot_id'],
+            'status' => $order['status'],
+            'itemCount' => (int) $order['item_count'],
+            'total' => (float) $order['total'],
+            'createdAt' => $order['created_at'],
+        ], $query->fetchAll());
+
+        return ['data' => $rows, 'total' => $total];
+    }
+
     public function listStatusEvents(int $orderId, int $page, int $limit): array
     {
         $query = $this->pdo->prepare(

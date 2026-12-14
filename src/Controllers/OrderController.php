@@ -83,6 +83,57 @@ final class OrderController
         }
     }
 
+    /** The statuses that still need work from the store: shown by ?status=active. */
+    private const ACTIVE_STATUSES = ['pending', 'packed', 'out_for_delivery'];
+
+    /**
+     * GET /orders: every customer's orders, for staff and administrators.
+     *
+     * Query options:
+     *   status = active (pending, packed or out for delivery) or one exact status;
+     *            leave it out to see every order
+     *   page, limit = which page to show (limit 1 to 100, default 20)
+     * Anything else in the query is rejected with 400, so a typo such as
+     * ?stauts=pending is reported instead of silently showing every order.
+     */
+    public function index(array $params): void
+    {
+        $unknown = array_diff(array_keys($_GET), ['status', 'page', 'limit']);
+        if ($unknown !== []) {
+            Response::error(400, 'Unknown query parameter: ' . implode(', ', $unknown) . '. Use status, page or limit.');
+            return;
+        }
+
+        $status = $_GET['status'] ?? null;
+        if ($status === null) {
+            $statuses = null; // no filter: every order
+        } elseif ($status === 'active') {
+            $statuses = self::ACTIVE_STATUSES;
+        } elseif (is_string($status) && OrderRepository::isStatus($status)) {
+            $statuses = [$status];
+        } else {
+            Response::error(400, 'Invalid order status filter. Use active, pending, packed, out_for_delivery, delivered or cancelled.');
+            return;
+        }
+
+        $paging = $this->readPaging();
+        if ($paging === null) {
+            return;
+        }
+        [$page, $limit] = $paging;
+
+        $result = $this->orders->listAll($statuses, $page, $limit);
+        Response::json(200, [
+            'data' => $result['data'],
+            'meta' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $result['total'],
+                'totalPages' => (int) ceil($result['total'] / $limit),
+            ],
+        ]);
+    }
+
     public function customerHistory(array $params): void
     {
         $id = filter_var($params['id'], FILTER_VALIDATE_INT, [
