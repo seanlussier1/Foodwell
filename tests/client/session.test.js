@@ -22,6 +22,19 @@ function setup() {
   return { auth: context.window.foodwellAuth, elements, expire: () => timer(), setToken: value => { nextToken = value; } };
 }
 
+test('registration can use the selected API before login without changing a signed-in session', async () => {
+  const { auth } = setup();
+  const api = 'http://localhost:8080/foodwell/api/v1';
+  auth.selectBase(api + '/');
+  assert.equal(auth.base(), api);
+  assert.throws(() => auth.selectBase('https://example.test/?query=1'));
+  assert.equal(auth.base(), api);
+  await auth.login('alex@example.test', 'password', auth.base());
+  assert.throws(() => auth.selectBase('https://example.test/api/v1'), /Sign out/);
+  assert.equal(auth.base(), api);
+  assert.throws(() => auth.headers('https://example.test/api/v1/customers'), /another API/);
+});
+
 test('expiry clears the account and displays a sign-in notice', async () => {
   const { auth, elements, expire } = setup();
   await auth.login('alex@example.test', 'password', 'http://localhost:8080/api/v1');

@@ -17,6 +17,10 @@
   }
   window.foodwellAuth = {
     base: () => boundBase || lastBase || defaultBase,
+    selectBase(address) {
+      if (boundBase) throw new Error('Sign out before changing the API address.');
+      lastBase = normalize(address.trim());
+    },
     customer: () => account,
     notice: () => notice,
     checkResponse(response, authorization) { if (response.status === 401 && token && authorization === `Bearer ${token}`) expire(); },
