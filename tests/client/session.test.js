@@ -7,11 +7,17 @@ const fs = require('node:fs');
 function setup() {
   const elements = Object.fromEntries(['page', 'account-link', 'shell-status'].map(id => [id, { textContent: '', addEventListener() {} }]));
   elements.page.contentWindow = { dispatchEvent() {} };
+  elements.page.style = {};
+  elements.page.addEventListener = (name, fn) => { elements.page[name] = fn; };
   const location = { pathname: '/client/', origin: 'http://localhost:8080', port: '8080', href: 'http://localhost:8080/client/?page=shop' };
   let timer;
   let nextToken = 'first';
   const context = {
-    location, URL, Date, Event: class {}, ResizeObserver: class {},
+    location, URL, Date, Event: class {}, ResizeObserver: class {
+      constructor(callback) { this.callback = callback; }
+      observe(body) { body.resize = this.callback; }
+      disconnect() {}
+    },
     history: { pushState() {} },
     document: { getElementById: id => elements[id], querySelectorAll: () => [] },
     window: { addEventListener() {} },
@@ -21,6 +27,22 @@ function setup() {
   vm.runInNewContext(fs.readFileSync('client/shell.js', 'utf8'), context);
   return { auth: context.window.foodwellAuth, elements, expire: () => timer(), setToken: value => { nextToken = value; } };
 }
+
+test('Orders drops the previous Shop height and shrinks as its content changes', () => {
+  const { auth, elements: { page } } = setup();
+  page.contentDocument = { body: { scrollHeight: 2200 } };
+  page.load();
+  assert.equal(page.style.height, '2200px');
+  auth.navigate('orders');
+  assert.equal(page.style.height, '');
+  const body = { scrollHeight: 620 };
+  page.contentDocument = { body, documentElement: { scrollHeight: 2200 } };
+  page.load();
+  assert.equal(page.style.height, '620px');
+  body.scrollHeight = 400;
+  body.resize();
+  assert.equal(page.style.height, '500px');
+});
 
 test('registration can use the selected API before login without changing a signed-in session', async () => {
   const { auth } = setup();

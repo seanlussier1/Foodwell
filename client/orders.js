@@ -116,6 +116,7 @@
     if (busy || !canManageOrders() || currentOrderId === null || cancelButton.hidden) return;
     cancelHeading.textContent = `Cancel order #${currentOrderId}?`;
     cancelDialog.showModal();
+    cancelDialog.scrollIntoView({ block: 'center' });
   });
 
   confirmButton.addEventListener('click', async () => {
