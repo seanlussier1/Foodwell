@@ -1,10 +1,49 @@
 {
   "info": {
     "name": "Foodwell - Build 2 demonstration (#64)",
-    "description": "The course guide's six-step Build 2 demonstration as saved requests with automatic pass/fail tests. Run the folders in order (Runner, or `newman run`). Folder 5b needs the demo-timeout configuration described in its description; skip it otherwise.\n\nSet `baseUrl` to your API: Wamp `http://localhost/foodwell-api/api/v1` (default) or `http://localhost:8080/api/v1` with `composer start`. Uses the seeded database (`composer db:setup`).",
+    "description": "The course guide's six-step Build 2 demonstration as saved requests with automatic pass/fail tests. Run the folders in order (Runner, or `newman run`). Folder 5b needs the demo-timeout configuration described in its description; skip it otherwise.\n\nSet `baseUrl` to your API: Wamp `http://localhost/foodwell-api/api/v1` (default) or `http://localhost:8080/api/v1` with `composer start`. Uses the seeded database (`composer db:setup`). Since Build 3, product writes need a staff login: folder 0 signs in as the seeded staff account and the create, update and delete requests send that token.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
+    {
+      "name": "0 · Sign in as staff",
+      "description": "Product writes (folders 3, 4 and 6) require a staff or admin bearer token since Build 3. This signs in as the seeded staff account and saves the token.",
+      "item": [
+        {
+          "name": "Sign in as Taylor (staff)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/sessions",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"staff@example.com\", \"password\": \"FoodwellDemo!2026\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"staffToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "1 · Build 1 continuity",
       "description": "Demo step 1: both original Build 1 GETs still work. The isolated empty-list check (4th Build 1 check) runs in `php scripts/run-checks.php`, which starts its own empty database.",
@@ -292,6 +331,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
               }
             ],
             "url": "{{baseUrl}}/products",
@@ -355,6 +398,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
               }
             ],
             "url": "{{baseUrl}}/products/{{productId}}",
@@ -554,6 +601,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
               }
             ],
             "url": "{{baseUrl}}/products",
@@ -586,6 +637,10 @@
               {
                 "key": "Content-Type",
                 "value": "text/plain"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
               }
             ],
             "url": "{{baseUrl}}/products",
@@ -712,7 +767,7 @@
     },
     {
       "name": "6 · Clean up",
-      "description": "Deletes the product created in folder 3, so the database is back to its seeded state. Step 6 of the demo (regression checks) runs from the terminal: see docs/BUILD2_EVIDENCE.md.",
+      "description": "Deletes the product created in folder 3, so the database is back to its seeded state. Step 6 of the demo (regression checks) runs from the terminal: `composer test:integration` (see docs/TESTING.md).",
       "item": [
         {
           "name": "Delete the demo product → 204",
@@ -733,6 +788,10 @@
               {
                 "key": "Accept",
                 "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staffToken}}"
               }
             ],
             "url": "{{baseUrl}}/products/{{productId}}"
@@ -792,6 +851,10 @@
     },
     {
       "key": "json102",
+      "value": ""
+    },
+    {
+      "key": "staffToken",
       "value": ""
     }
   ]

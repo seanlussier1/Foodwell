@@ -184,7 +184,7 @@ Resource owner: **Sean**. Added for #37 on top of main `06c2b84`. This public op
 |---|---|---|---|---|
 | GET | `/delivery-options` | Public | Working; public access | Validate postal syntax, fixed upstream host and payload; keep unknown coverage distinct from invalid address and retain source labels. |
 
-## Shared handling outside these 48 operations
+## Shared handling outside these 49 operations
 
 OPTIONS is the browser's CORS preflight check. The existing code checks allowed origins, methods and headers. Preflight must not require a login token or return private data. This transport handling is not an extra domain operation in the count above.
 
@@ -194,4 +194,4 @@ The home page and explicitly mapped client HTML/JS/CSS are public static files w
 
 Will reviews products, delivery slots, inventory and the customer/session proposals. Mohamed reviews categories, orders, addresses, reviews and history. Sean maintains the customer/cart/session/favorites design and incorporates their comments. Correcting route ownership labels in this document does not transfer implementation work between teammates.
 
-The shared helpers and resource checks are implemented later under #40/#45/#46 and the owners' security-test issues. Record actual review links in the security plan. Link the final reviewed documents and commit from the #64 Build 2 evidence before marking #63 complete.
+The shared helpers and resource checks were implemented under #40, #45 and #46, with each owner's security tests. The [security design](SECURITY_DESIGN.md) summarizes the final status.

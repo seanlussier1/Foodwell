@@ -1,6 +1,6 @@
 # Cart handoff to checkout (#35 -> #36)
 
-Prepared by Sean for Mohamed. Status: cart implemented and tested locally; checkout is not implemented by this change. Mohamed still needs to confirm the shared transaction/locking protocol below. Will is the #35 reviewer. Authentication and owner/admin enforcement remain #45/#46 work.
+Prepared by Sean for Mohamed during Build 2, and kept as the record of the cart-to-checkout handoff. Since then, checkout (#36), sessions (#45) and permission checks (#46) were implemented; the current behavior is in the [README](../README.md) and the [route matrix](SECURITY_ROUTE_MATRIX.md). The checklist at the end is kept as it was at the time.
 
 ## 1. What is ready
 
@@ -11,7 +11,7 @@ Prepared by Sean for Mohamed. Status: cart implemented and tested locally; check
 | PUT | /customers/{id}/cart/items/{itemId} | Replace that line's quantity |
 | DELETE | /customers/{id}/cart/items/{itemId} | Remove that line; 204 with no body |
 
-These are JSON endpoints. They require a bearer session for the path customer, or an administrator (#46); the old `APP_CART_DEMO` flag no longer changes access. The path account must be an active customer, and a nested item ID is always checked against that customer's cart.
+These are JSON endpoints. They require a bearer session for the path customer, or an administrator (#46). The path account must be an active customer, and a nested item ID is always checked against that customer's cart.
 
 Cart response fields: id, customerId, items, subtotal, itemCount and totalQuantity. Each line includes id (the **cart item ID**), productId, productName, unit, quantity, unitPrice, lineTotal, availableStock and isActive. The item ID and product ID are different; PUT/DELETE use the item ID.
 
@@ -70,7 +70,7 @@ php -d xdebug.mode=off scripts/check-cart.php
 php -d xdebug.mode=off scripts/check-registration.php
 ```
 
-Use the actual test server port and SCHEMA_TEST_USER/SCHEMA_TEST_PASS if needed. Tests use random temporary databases, not foodwell/foodwell_empty. The cart suite currently has 79 passing checks; the existing customer/dashboard suite has 122. Browser CORS now permits DELETE as needed for cart removal and category deletion; this does not authorize the caller.
+Use the actual test server port and SCHEMA_TEST_USER/SCHEMA_TEST_PASS if needed. Tests use random temporary databases, not foodwell/foodwell_empty. The cart suite currently has 79 passing checks; the existing customer/dashboard suite has 124. Browser CORS now permits DELETE as needed for cart removal and category deletion; this does not authorize the caller.
 
 - [x] Cart implementation, contract and isolated persistence/failure/concurrency checks.
 - [x] Saved Postman demonstration and checkout protocol written.

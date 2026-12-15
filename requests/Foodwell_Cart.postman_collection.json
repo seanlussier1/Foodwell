@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Foodwell - Cart handoff demo (#35)",
-    "description": "Run requests in order against synthetic local data with APP_CART_DEMO=1. Creates a new demo customer and captures IDs automatically. Product 101 must be active with at least 3 units; stock is not decremented. Requests change the configured development database. No checkout is performed.",
+    "description": "Cart walkthrough against synthetic local data. Run the requests in order: it registers a new demo customer, signs in as that customer (cart routes need the customer's own bearer token) and captures IDs automatically. Product 101 must be active with at least 3 units; carts never change stock. Requests change the configured development database. No checkout is performed. Set baseUrl for your setup (or pick a Foodwell environment).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -15,6 +15,14 @@
     },
     {
       "key": "cartItemId",
+      "value": ""
+    },
+    {
+      "key": "cartEmail",
+      "value": ""
+    },
+    {
+      "key": "cartToken",
       "value": ""
     }
   ],
@@ -36,7 +44,7 @@
         "url": "{{baseUrl}}/customers",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"firstName\": \"Cart\",\n  \"lastName\": \"Demo\",\n  \"email\": \"cart.demo.{{$timestamp}}@example.com\",\n  \"password\": \"ExamplePassword2026!\"\n}",
+          "raw": "{\n  \"firstName\": \"Cart\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{cartEmail}}\",\n  \"password\": \"ExamplePassword2026!\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -54,6 +62,54 @@
               "if (pm.response.code === 201) pm.collectionVariables.set(\"customerId\",pm.response.json().id);"
             ]
           }
+        },
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// A unique address per run; the next request signs in with it.",
+              "pm.collectionVariables.set(\"cartEmail\", `cart.demo.${Date.now()}@example.com`);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "1b - Sign in as that customer",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/sessions",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{cartEmail}}\",\n  \"password\": \"ExamplePassword2026!\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Signed in\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"cartToken\", pm.response.json().accessToken);"
+            ]
+          }
         }
       ]
     },
@@ -65,10 +121,26 @@
           {
             "key": "Accept",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"No cart row yet: id null, no items\", () => { const c = pm.response.json(); pm.expect(c.id).to.eql(null); pm.expect(c.items).to.have.length(0); });"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "3 - Add product 101",
@@ -82,6 +154,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart/items",
@@ -116,10 +192,26 @@
           {
             "key": "Accept",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"2 x product 101\", () => pm.expect(pm.response.json().items.find(i => i.productId === 101).quantity).to.eql(2));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "5 - Set line quantity to 3",
@@ -133,6 +225,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart/items/{{cartItemId}}",
@@ -145,7 +241,19 @@
             }
           }
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Quantity is 3\", () => pm.expect(pm.response.json().items.find(i => i.productId === 101).quantity).to.eql(3));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "6 - Read updated cart",
@@ -155,10 +263,26 @@
           {
             "key": "Accept",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Still 3 after reading again\", () => pm.expect(pm.response.json().items.find(i => i.productId === 101).quantity).to.eql(3));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "7 - Reject excessive quantity (seed stock is below this)",
@@ -172,6 +296,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart/items/{{cartItemId}}",
@@ -184,7 +312,19 @@
             }
           }
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "pm.test(\"Explains the stock limit\", () => pm.expect(pm.response.json().error.message).to.include(\"stock\"));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "8 - Read unchanged cart after rejection",
@@ -194,10 +334,26 @@
           {
             "key": "Accept",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"The refused update changed nothing\", () => pm.expect(pm.response.json().items.find(i => i.productId === 101).quantity).to.eql(3));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "9 - Reject zero quantity",
@@ -211,6 +367,10 @@
           {
             "key": "Content-Type",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart/items/{{cartItemId}}",
@@ -223,7 +383,19 @@
             }
           }
         }
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+              "pm.test(\"Names the quantity field\", () => pm.expect(pm.response.json().error.details).to.have.property(\"quantity\"));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "10 - Remove the demo line",
@@ -233,10 +405,26 @@
           {
             "key": "Accept",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart/items/{{cartItemId}}"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));",
+              "pm.test(\"No body\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+            ]
+          }
+        }
+      ]
     },
     {
       "name": "11 - View retained empty cart",
@@ -246,10 +434,26 @@
           {
             "key": "Accept",
             "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{cartToken}}"
           }
         ],
         "url": "{{baseUrl}}/customers/{{customerId}}/cart"
-      }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"The cart row is kept, now empty\", () => { const c = pm.response.json(); pm.expect(c.id).to.be.a(\"number\"); pm.expect(c.items).to.have.length(0); });"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

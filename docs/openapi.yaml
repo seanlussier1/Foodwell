@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Foodwell API
   version: 1.1.0-expanded-contract
-  description: 'Foodwell contract: 48 implemented operations. Delivery-area
+  description: 'Foodwell contract: 49 implemented operations. Delivery-area
     options combine Zippopotam.us/GeoNames prefix data with configured Foodwell service areas and
     database slot availability. Every implemented operation that lists BearerSession enforces it:
     401 without a working login, 403 for the wrong account or role (see x-access).
@@ -186,6 +186,8 @@ paths:
             application/yaml:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '406':
           $ref: '#/components/responses/NotAcceptable'
         '500':
@@ -345,6 +347,8 @@ paths:
                 categoryName: "Dairy"
                 imageUrl: "https://example.com/images/whole-milk.jpg"
                 isActive: true
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '404':
           description: No product with that ID (sent in the negotiated format)
           content:
@@ -556,6 +560,8 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '500':
           $ref: '#/components/responses/NegotiatedServerError'
         '406':
@@ -676,6 +682,8 @@ paths:
             application/yaml:
               schema:
                 $ref: '#/components/schemas/Category'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '404':
           description: Category not found
           content:
@@ -808,6 +816,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '409':
           description: An account with this normalized email already exists
           content:
@@ -920,7 +930,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as staff or an administrator
+          description: Logged in, but not as staff or an administrator; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -953,7 +963,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as this customer or an administrator
+          description: Logged in, but not as this customer or an administrator; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1003,7 +1013,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as this customer or an administrator
+          description: Logged in, but not as this customer or an administrator; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1093,7 +1103,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as staff or an administrator; or the target account is staff/admin
+          description: Logged in, but not as staff or an administrator; or the target account is staff/admin; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1158,7 +1168,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer
+          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1220,7 +1230,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer
+          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1314,7 +1324,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer
+          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1380,7 +1390,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer
+          description: Logged in, but not as this customer or an administrator; or the target account is inactive or not a customer; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1478,7 +1488,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Permission denied (customers)
+          description: Permission denied (customers); or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1487,6 +1497,8 @@ paths:
       security:
       - BearerSession: []
       x-access: staff_or_admin
+      x-current-access: bearer-session-required
+      x-security-enforcement: enforced
     post:
       tags:
       - implemented
@@ -1523,16 +1535,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Order'
-        '400':
-          description: Malformed JSON or request body is not a JSON object, if it reaches the controller
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as this customer or an administrator; or the customer account is not eligible
+          description: Logged in, but not as this customer or an administrator; or the customer account is not eligible; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1558,7 +1564,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '422':
-          description: Missing or invalid customerId during authorization, or request validation failed
+          description: Malformed JSON, a body that is not a JSON object, or a missing or invalid customerId (the checkout permission check reads customerId before the body is validated, so these are 422 rather than 400); or request validation failed
           content:
             application/json:
               schema:
@@ -1604,7 +1610,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
-          description: Logged in, but not as the order's customer or an administrator
+          description: Logged in, but not as the order's customer or an administrator; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1667,7 +1673,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Permission denied
+          description: Permission denied; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1740,7 +1746,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Permission denied
+          description: Permission denied; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -1811,6 +1817,8 @@ paths:
             application/yaml:
               schema:
                 $ref: '#/components/schemas/ValidationError'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '406':
           $ref: '#/components/responses/NotAcceptable'
         '500':
@@ -1937,6 +1945,8 @@ paths:
             application/yaml:
               schema:
                 $ref: '#/components/schemas/DeliverySlot'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '404':
           description: Delivery slot not found
           content:
@@ -2120,24 +2130,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '404':
-          description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Resource conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '401':
           description: Invalid credentials or inactive account; generic error
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '415':
           description: Sign in requires Content-Type application/json
           content:
@@ -2184,24 +2184,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Session'
-        '400':
-          description: Invalid input
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Resource conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '401':
           description: Missing, expired, revoked or invalid session
           content:
@@ -2209,11 +2191,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/OriginNotAllowed'
       x-current-access: authenticated
       x-security-enforcement: enforced
     parameters: []
@@ -2230,24 +2208,6 @@ paths:
       responses:
         '204':
           description: Success; no response body
-        '400':
-          description: Invalid input
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Resource conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '401':
           description: Missing, expired, revoked or invalid session
           content:
@@ -2255,11 +2215,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+          $ref: '#/components/responses/OriginNotAllowed'
       x-current-access: authenticated
       x-security-enforcement: enforced
   /customers/{id}/addresses:
@@ -2285,12 +2241,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '404':
-          description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '401':
           description: Missing, expired, revoked or invalid session
           content:
@@ -2298,7 +2248,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2351,12 +2301,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '404':
-          description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '401':
           description: Missing, expired, revoked or invalid session
           content:
@@ -2364,7 +2308,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2417,7 +2361,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2474,7 +2418,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2522,7 +2466,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2554,18 +2498,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '404':
-          description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Resource conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '401':
           description: Missing, expired, revoked or invalid session
           content:
@@ -2573,7 +2505,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2615,20 +2547,8 @@ paths:
       responses:
         '204':
           description: Success; no response body
-        '400':
-          description: Invalid input
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
           description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Resource conflict
           content:
             application/json:
               schema:
@@ -2640,7 +2560,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2672,20 +2592,8 @@ paths:
       responses:
         '204':
           description: Success; no response body
-        '400':
-          description: Invalid input
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
           description: Resource not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '409':
-          description: Resource conflict
           content:
             application/json:
               schema:
@@ -2697,7 +2605,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2726,6 +2634,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '404':
           description: Resource not found
           content:
@@ -2799,7 +2709,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2838,6 +2748,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Review'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '404':
           description: Resource not found
           content:
@@ -2890,7 +2802,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2938,7 +2850,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -2985,7 +2897,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -3092,7 +3004,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -3125,12 +3037,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/InventoryAdjustment'
-        '400':
-          description: Invalid input
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
         '404':
           description: Resource not found
           content:
@@ -3144,7 +3050,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -3195,7 +3101,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
         '403':
-          description: Wrong role or another customer's resource
+          description: Wrong role or another customer's resource; or the request came from a browser origin that is not allowed (see x-cors)
           content:
             application/json:
               schema:
@@ -3284,6 +3190,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/OriginNotAllowed'
         '500':
           $ref: '#/components/responses/ServerError'
         '406':
@@ -3300,6 +3208,17 @@ components:
         minimum: 1
       example: 101
   responses:
+    OriginNotAllowed:
+      description: The request came from a browser page on a website that is not allowed to call the API
+        (see x-cors). Checked before routing, login and content negotiation, so it is always JSON.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error:
+              status: 403
+              message: This browser origin is not allowed.
     ServerError:
       description: Unexpected server or database error
       content:
@@ -3459,6 +3378,7 @@ components:
         Logged in, but as a customer. Only staff and administrator accounts may
         do this. The check runs before the request body is read, so no
         validation details or existence hints are returned. Nothing is changed.
+        A browser page from an origin that is not allowed also gets 403, as JSON (see x-cors).
       content:
         application/json:
           schema:
@@ -3986,6 +3906,9 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+          description: A Canadian postal code. Upper or lower case, with or without the middle space;
+            it is stored and returned as A1A 1A1. Anything else is refused with 422.
+          example: H3N 1X1
         countryCode:
           type: string
           enum:
@@ -4036,8 +3959,9 @@ components:
           maxLength: 50
         postalCode:
           type: string
-          minLength: 1
-          maxLength: 20
+          pattern: ^[ABCEGHJ-NPRSTVXY][0-9][ABCEGHJ-NPRSTV-Z] [0-9][ABCEGHJ-NPRSTV-Z][0-9]$
+          description: Canadian postal code, always written as A1A 1A1.
+          example: H3N 1X1
         countryCode:
           type: string
           enum:
@@ -4098,6 +4022,9 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+          description: A Canadian postal code. Upper or lower case, with or without the middle space;
+            it is stored and returned as A1A 1A1. Anything else is refused with 422.
+          example: H3N 1X1
         countryCode:
           type: string
           enum:
@@ -4823,10 +4750,10 @@ components:
     BearerSession:
       type: http
       scheme: bearer
-      description: Opaque 256-bit random bearer session; only the SHA-256 token digest
-        is stored. Session endpoints validate expiry, revocation and account activity;
-        authorization of other routes is tracked in issue 46. This declaration does not enforce
-        access.
+      description: Opaque 256-bit random bearer session returned by POST /auth/sessions;
+        only the SHA-256 token digest is stored and sessions last 2 hours. Every protected
+        operation checks expiry, revocation and account activity, then the role or owner
+        rule in its x-access value (401 without a working session, 403 when not allowed).
 x-cors:
   configuration: 'CORS_ALLOWED_ORIGINS: comma-separated allowed browser origins; same-origin
     requests also accepted'

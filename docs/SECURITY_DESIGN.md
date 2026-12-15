@@ -1,12 +1,20 @@
-# Foodwell security preparation (#63)
+# Foodwell security design (#63)
 
-Status: design draft ready for resource-owner review, November 1, 2026.
-Owner: Sean (@seanlussier1). Required resource reviews: Will (@Wlszn) and Mohamed (@MohAmine2006). Neither review is recorded yet. No authentication or authorization implementation is delivered by this document.
+Owner: Sean (@seanlussier1). Resource reviews: Will (@Wlszn) and Mohamed (@MohAmine2006).
 
+## Final status (December 2026)
 
-**Implementation update (#45):** Login, current-session and logout are implemented. This document describes the earlier design snapshot.
+This document began as the security design draft for Build 3, dated November 1, 2026. Everything after this section is kept as that design: it uses the future tense and counts the 48 operations of that time. The implemented rules are in the [route matrix](SECURITY_ROUTE_MATRIX.md), which now covers all 49 operations, and in the README's [Using the API](../README.md#using-the-api) section.
 
-**Implementation status:** Sessions (#45), permission and ownership checks (#46), and catalog and slot rules (#40) are enforced. The old demo flags no longer bypass them. Section 2 records the Build 2 design history. See the [route matrix](SECURITY_ROUTE_MATRIX.md) for the current rules, including saved addresses, reviews and inventory adjustments.
+What was implemented from this design:
+
+- **Sessions (#45).** `POST /auth/sessions` returns a random 256-bit token once and stores only its SHA-256 digest. Sessions last 2 hours from login. `GET` and `DELETE /auth/sessions/current` show and end the current session. Deactivating a customer revokes all their sessions. Session responses are sent with `Cache-Control: no-store`.
+- **Login limits.** 5 failed attempts per account and 30 attempts per source address in 15 minutes, then 429 with `Retry-After`. The counters live in the `auth_login_limits` table (migration 004), under keys hashed with `AUTH_LIMITER_SECRET`; without that secret, login returns 503.
+- **Permission and ownership checks (#46, #40).** Every private route is wrapped in a check that verifies the session and the route's role or owner rule before the controller runs. The earlier local demo flags were removed.
+- **Logging.** JSON log lines carry the request ID, including login success and failure events, without tokens or passwords.
+- **Browser client.** It keeps the token in memory only.
+
+Differences from the design: staff can now list every order (`GET /orders`, added in December) and move an order through its statuses, but they still cannot open an order's full details. Category `PUT` was never added.
 
 ## How to read this plan
 

@@ -41,7 +41,7 @@
         <label for="saved-line2">Address line 2 (optional)</label><input id="saved-line2" name="addressLine2" maxlength="150">
         <label for="saved-city">City</label><input id="saved-city" name="city" maxlength="100" required>
         <label for="saved-province">Province</label><input id="saved-province" name="province" maxlength="50" required>
-        <label for="saved-postal">Postal code</label><input id="saved-postal" name="postalCode" maxlength="20" required>
+        <label for="saved-postal">Postal code</label><input id="saved-postal" name="postalCode" maxlength="7" placeholder="H3N 1X1" autocomplete="postal-code" pattern="[A-Za-z][0-9][A-Za-z] ?[0-9][A-Za-z][0-9]" title="A Canadian postal code such as H3N 1X1" required>
         <label for="saved-phone">Phone (optional)</label><input id="saved-phone" name="phone" type="tel" maxlength="30">
         <div class="form-actions"><button type="submit">Save address</button><button id="address-cancel" class="secondary" type="button">Cancel</button></div>
       </form>

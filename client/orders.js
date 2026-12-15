@@ -26,6 +26,18 @@
   const previousButton = document.getElementById('orders-previous');
   const nextButton = document.getElementById('orders-next');
   const pageLabel = document.getElementById('orders-page');
+  // Manual status change (inside the order panel).
+  const statusChange = document.getElementById('status-change');
+  const nextStatus = document.getElementById('next-status');
+  const updateStatusButton = document.getElementById('update-status');
+  // The forward step allowed from each status. This mirrors TRANSITIONS in
+  // OrderRepository.php; cancelling has its own button, so it is left out here.
+  // The server still checks every change, so this list only decides what to offer.
+  const NEXT_STATUS = {
+    pending: ['packed'],
+    packed: ['out_for_delivery'],
+    out_for_delivery: ['delivered'],
+  };
   const LIST_LIMIT = 10;
   let listPage = 1;
   let listRequest = 0; // counts list requests so an older, slower answer can't overwrite a newer one
@@ -48,6 +60,16 @@
     heading.textContent = `Order #${id}`;
     statusText.textContent = status.replace(/_/g, ' ');
     cancelButton.hidden = !['pending', 'packed'].includes(status);
+
+    // Offer only the next allowed step; delivered and cancelled orders have none.
+    const choices = NEXT_STATUS[status] || [];
+    nextStatus.replaceChildren(...choices.map(value => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = value.replace(/_/g, ' ');
+      return option;
+    }));
+    statusChange.hidden = choices.length === 0;
   }
 
   function clearOrder() {
@@ -55,6 +77,7 @@
     currentOrderId = null;
     result.hidden = true;
     cancelButton.hidden = true;
+    statusChange.hidden = true;
   }
 
   function updateAccess() {
@@ -181,6 +204,8 @@
     orderNumber.disabled = value;
     findButton.disabled = value;
     cancelButton.disabled = value;
+    nextStatus.disabled = value;
+    updateStatusButton.disabled = value;
   }
 
   async function request(path, options = {}) {
@@ -228,6 +253,36 @@
       showMessage();
     } catch (error) {
       if (auth.customer() === actor) showMessage(error.message, true);
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  // Sends PATCH /orders/{id} with the chosen status, the same route the
+  // cancel button uses. A refused move (409) shows the server's message.
+  updateStatusButton.addEventListener('click', async () => {
+    if (busy || !canManageOrders() || currentOrderId === null || statusChange.hidden) return;
+    const id = currentOrderId;
+    const status = nextStatus.value;
+    if (!status) return;
+
+    const actor = auth.customer();
+    setBusy(true);
+    showMessage('Updating status…');
+    try {
+      const order = await request(`/orders/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (auth.customer() !== actor) return;
+      showOrder(id, order.status);
+      showMessage(`Order #${id} is now ${order.status.replace(/_/g, ' ')}.`);
+      loadOrders(listPage); // keep the list above in step
+    } catch (error) {
+      if (auth.customer() === actor) {
+        showMessage(`${error.message} Look up the order again to check its status.`, true);
+      }
     } finally {
       setBusy(false);
     }

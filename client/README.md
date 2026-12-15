@@ -8,19 +8,20 @@ New customers can choose **Sign in → Create an account**, enter their name, em
 
 Signed-in customers can save products to favorites from the shop, browse their saved products across pages and remove them. Favorites are private to the owning customer; staff and administrator accounts cannot access another customer's list.
 
-The checkout page is at `/client/shop.html` (or `shop.html` on the separate client server). Sign in as an active customer to use that account's cart. Browse products, add or update cart lines, and optionally check a postal area and select a delivery window. In **Saved addresses**, add, edit or delete an address. At checkout, choose a saved address or enter one manually. Checkout rechecks window capacity and records a copy of the address on the order. The confirmation reads back the saved order.
+The checkout page is at `/client/shop.html` (or `shop.html` on the separate client server). Sign in as an active customer to use that account's cart. Browse products, add or update cart lines, and optionally check a postal area and select a delivery window. In **Saved addresses**, add, edit or delete an address. The postal code must be a Canadian one such as H3N 1X1; the API refuses anything else with 422 and saves the code as `A1A 1A1`. At checkout, choose a saved address or enter one manually. Checkout rechecks window capacity and records a copy of the address on the order. The confirmation reads back the saved order.
 
 Choose **View reviews** on a product to read its reviews. Signed-in customers can submit one review per product and edit or delete their own reviews. Administrators can delete reviews for moderation.
 
 See [checkout demonstration and evidence](../docs/CHECKOUT_DEMO.md) for the PHP consumer, concurrent booking check and manifest contribution.
 
-## Cancel an order
+## Manage orders
 
-1. Sign in with a staff or administrator account.
-2. Open **Orders**, enter the order number, and select **Find order**. You can get the number from the checkout confirmation.
-3. If the status is **pending** or **packed**, select **Cancel order**. Choose **Confirm cancellation** to finish or **Keep order** to leave it as it is.
+1. Sign in with a staff or administrator account and open **Orders**.
+2. **All orders** lists every customer's orders, newest first, 10 per page (`GET /api/v1/orders`). It starts on **Current orders** (pending, packed or out for delivery); the **Show** menu switches to all orders or one status. Select **Open** on a row, or type an order number under **Find order**. The customer also sees the number on the checkout confirmation.
+3. To move an order forward, pick the next status under **Change status to** and select **Update status**. Orders only move forward one step: pending → packed → out for delivery → delivered. The menu offers only that next step, and the server refuses any other change with 409.
+4. To cancel a **pending** or **packed** order, select **Cancel order**, then **Confirm cancellation** to finish or **Keep order** to leave it as it is.
 
-After you confirm, the status changes to **cancelled** and the items go back into stock. If the order had a delivery window, one space opens up in that window. Once an order is out for delivery, the cancel button is unavailable.
+After a cancellation, the status changes to **cancelled** and the items go back into stock. If the order had a delivery window, one space opens up in that window. Once an order is out for delivery it can no longer be cancelled, and delivered or cancelled orders have no further status change. Each change is recorded in the order's status history with the account that made it.
 
 To try this locally, use the [demo accounts](../README.md#4-choose-a-fresh-installation-or-an-upgrade). As a customer, note the product's stock count and the number of spaces in a delivery window, then place a sample order using that window. Sign out, sign in as staff, and cancel the order. Finally, sign back in as a customer and check **Shop** and **Check delivery windows** to see that both counts are back to their starting values.
 
@@ -28,12 +29,12 @@ To try this locally, use the [demo accounts](../README.md#4-choose-a-fresh-insta
 
 The Products page (`products.html`, Will) is visible to staff and administrators. It lists, filters and pages the catalog, creates and edits products, deactivates and deletes them, and previews a product as JSON, XML or YAML. Its **Stock** button opens the inventory-adjustment panel: choose restock, damage or correction, enter the quantity (and an optional note), check the live "before → after" preview, then record it. The panel shows the product's history newest first, five changes per page. Browser checks mirror the API rules; tick **Skip browser checks** to send the values as typed and show the server's 422 or 409.
 
-The separate `delivery.html` page provides the #37 public delivery-area checker. Open it through the dashboard's **Check delivery area** link or directly at `http://localhost/foodwell-api/client/delivery.html`. With the separate client server, use `http://localhost:8081/delivery.html`. It combines Zippopotam.us/GeoNames postal-area details with Foodwell delivery windows and handles partial provider failures. No profile/cart demo flag is needed for normal delivery lookups. See [integration documentation](../docs/DELIVERY_AREA_INTEGRATION.md) for configuration, attribution, limitations, PHP consumption and controlled demo modes.
+The separate `delivery.html` page provides the #37 public delivery-area checker. Open it through the dashboard's **Check delivery area** link or directly at `http://localhost/foodwell-api/client/delivery.html`. With the separate client server, use `http://localhost:8081/delivery.html`. It combines Zippopotam.us/GeoNames postal-area details with Foodwell delivery windows and handles partial provider failures. See [integration documentation](../docs/DELIVERY_AREA_INTEGRATION.md) for configuration, attribution, limitations, PHP consumption and controlled demo modes.
 
 ## Start with Wamp
 
 1. Keep Wamp running and use an updated development database with synthetic data.
-2. In the application's `.env`, use the intended database settings and set `AUTH_LIMITER_SECRET` (needed for sign-in). The old `APP_CUSTOMER_PROFILE_DEMO` flag no longer changes access.
+2. In the application's `.env`, use the intended database settings and set `AUTH_LIMITER_SECRET` (needed for sign-in).
 3. Open `http://localhost/foodwell-api/client/`. The dashboard infers the API base `http://localhost/foodwell-api/api/v1`.
 
 Alternatively, to demonstrate cross-origin browser consumption, run from the repository root:
@@ -63,6 +64,6 @@ $env:SCHEMA_TEST_PORT = '3307'
 php -d xdebug.mode=off scripts/check-registration.php
 ```
 
-Run from the repository root; adjust the test port/credentials for your machine. Expected: 122 checks passed, using temporary databases only.
+Run from the repository root; adjust the test port/credentials for your machine. Expected: 124 checks passed, using temporary databases only.
 
 Browser verification covered cross-origin list/create/update/PATCH, previous/next, filters, client-side blank validation, server 422 rendering, successful save/reset and inactive status. All browser checks used disposable fixture data, not the application database. Manual use of this dashboard writes to your configured local database.
