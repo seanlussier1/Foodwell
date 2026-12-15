@@ -9,7 +9,8 @@ declare(strict_types=1);
  *
  * DEVELOPMENT RESET: drops all project tables, including accounts and orders,
  * then loads the full synthetic project seed.
- * Existing Build 1 data: apply migrations 002 then 003 instead; nine-table databases need only 003.
+ * To preserve existing data, follow the upgrade paths in database/README.md
+ * instead of running this reset. All pre-004 schemas need the login limiter.
  */
 
 require dirname(__DIR__) . '/vendor/autoload.php';

@@ -1,7 +1,7 @@
 'use strict';
 const deliveryElement = (id) => document.getElementById(id);
-const deliveryPrefix = location.pathname.includes('/client') ? location.pathname.split('/client')[0] : '';
-deliveryElement('delivery-api').value = location.port === '8081' ? 'http://localhost/foodwell-api/api/v1' : `${location.origin}${deliveryPrefix}/api/v1`;
+// A standalone visit redirects to the shell before the shared API is available.
+if (window.foodwellAuth) deliveryElement('delivery-api').value = window.foodwellAuth.base();
 let lookupSequence = 0;
 let lookupAbort;
 function deliveryFeedback(message, error = false) {

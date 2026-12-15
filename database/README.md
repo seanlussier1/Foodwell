@@ -1,8 +1,8 @@
 # Foodwell database
 
-The schema covers the resources planned in `docs/openapi.yaml` and `Part1_C.txt`,
-plus account roles and session storage for Build 3. Creating tables does not
-implement the planned API endpoints or authentication.
+The current schema has 15 tables. The ten tables below cover the original
+resources, account sessions and login throttling. The other five appear
+in the expansion section below.
 
 | Table | Purpose |
 |---|---|
@@ -54,8 +54,8 @@ The old `ERD.png` depicts Build 1 only. The diagram above shows the original nin
 - Store `password_hash()` output, verify with `password_verify()`, and never
   return hashes. Registration must set `role = 'customer'`; only authorized
   administrators may grant staff/admin roles. Deactivate accounts with
-  `is_active = 0`. Role enforcement and login remain application work.
-- Session design is an opaque bearer token option for Build 3. Generate tokens
+  `is_active = 0`. The API enforces roles and checks login sessions.
+- Sessions use opaque bearer tokens. Generate tokens
   securely, store only their SHA-256 hex digest, and check expiry, revocation
   and account activity on every authenticated request. This is not a JWT table.
 - Normalize and validate emails before storage. The unique email column uses
@@ -121,4 +121,4 @@ erDiagram
 
 Products now have is_active; new rows default to true. Existing product GET behavior is unchanged. Products with inventory history must be deactivated instead of deleted. Fresh schema/seed uses all 15 tables; migrations preserve existing records and add baseline events for old orders.
 
-See [the setup guide](../README.md) for install paths, actor/ownership rules and the application work still required. Aggregate capacity, stock transactions, permissions and append-only audit behavior are application responsibilities.
+See the [setup guide](../README.md) for installation and access rules. The application enforces aggregate capacity, stock transactions, permissions and append-only audit behavior.

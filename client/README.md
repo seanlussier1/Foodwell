@@ -42,7 +42,7 @@ Alternatively, to demonstrate cross-origin browser consumption, run from the rep
 php -d xdebug.mode=off -S localhost:8081 -t client
 ```
 
-Leave that terminal open and visit `http://localhost:8081`. Its default API is the Wamp Apache URL above. Expand **API connection** to change the base URL if needed. For a separate PHP API server started with `composer start`, use `http://localhost:8080/api/v1`.
+Leave that terminal open and visit `http://localhost:8081`. Its default API is the Wamp Apache URL above. For a separate API started with `composer start`, open **Sign in → API connection** and enter `http://localhost:8080/api/v1` before signing in or choosing **Create an account**. The client keeps this selection in memory, so check it again after a reload. For a single-server setup, open `http://localhost:8080/client/` directly.
 
 `CORS_ALLOWED_ORIGINS` defaults to `http://localhost:8081,http://127.0.0.1:8081`. Add a different intentional client origin if using a different port. Same-origin calls also work. Do not open index.html using file://.
 

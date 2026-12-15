@@ -192,7 +192,13 @@ try {
     // permissions
     echo "\n-- Writes need a staff or admin session\n";
 
-    $new = ['startsAt' => hoursAhead(48), 'endsAt' => hoursAhead(50), 'capacity' => 2];
+    // The seed occupies days 1–3 and the offset test uses day 5.
+    $start = new DateTimeImmutable('today +7 days 14:00', new DateTimeZone('UTC'));
+    $new = [
+        'startsAt' => $start->format('Y-m-d\TH:i:s\Z'),
+        'endsAt' => $start->modify('+2 hours')->format('Y-m-d\TH:i:s\Z'),
+        'capacity' => 2,
+    ];
     $before = slotCount($pdo);
     [$status, , $headers] = api('POST', '/delivery-slots', $new);
     check($status === 401 && ($headers['www-authenticate'] ?? '') === 'Bearer', 'POST without a session returns 401 with a Bearer challenge');

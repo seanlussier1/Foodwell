@@ -6,4 +6,16 @@ form.addEventListener('submit', async event => { event.preventDefault(); const p
 document.getElementById('signout').addEventListener('click', async () => { try { await window.foodwellAuth.logout(); } catch (_) { status.textContent='Signed out locally.'; } update(); });
 window.addEventListener('foodwell-auth-change', update); update();
 
-document.getElementById('go-register').addEventListener('click', event => { if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault(); window.foodwellAuth.navigate('register'); } });
+document.getElementById('go-register').addEventListener('click', event => {
+  if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  event.preventDefault();
+  const api = document.getElementById('signin-api');
+  try {
+    window.foodwellAuth.selectBase(api.value);
+    window.foodwellAuth.navigate('register');
+  } catch {
+    status.textContent = 'Enter a valid HTTP or HTTPS address in API connection.';
+    api.closest('details').open = true;
+    api.focus();
+  }
+});
