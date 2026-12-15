@@ -8,6 +8,7 @@ use Foodwell\Http\Response;
 use Foodwell\Repositories\DeliveryOptionRepository;
 use Foodwell\Services\PostalAreaClient;
 use Foodwell\Services\PostalLookupException;
+use Foodwell\Validation\PostalCode;
 use RuntimeException;
 
 final class DeliveryOptionController
@@ -19,12 +20,11 @@ final class DeliveryOptionController
         if (array_keys($_GET) !== ['postalCode'] || !is_string($_GET['postalCode'])) {
             Response::error(400, 'Supply only a postalCode query parameter.'); return;
         }
-        $postalCode = strtoupper(trim($_GET['postalCode']));
-        if (!preg_match('/^[ABCEGHJ-NPRSTVXY][0-9][ABCEGHJ-NPRSTV-Z] ?[0-9][ABCEGHJ-NPRSTV-Z][0-9]$/D', $postalCode)) {
+        $postalCode = PostalCode::normalize($_GET['postalCode']);
+        if ($postalCode === null) {
             Response::error(400, 'Use a Canadian postal code such as H3N 1X1.', [], ['postalCode' => 'Expected A1A 1A1 or A1A1A1 format.']); return;
         }
-        $compact = str_replace(' ', '', $postalCode); $prefix = substr($compact, 0, 3);
-        $postalCode = $prefix . ' ' . substr($compact, 3);
+        $prefix = substr($postalCode, 0, 3);
         $servicePrefixes = array_values(array_unique(array_filter(array_map('trim', explode(',', strtoupper(Env::get('DELIVERY_AREA_PREFIXES', 'H3N,H3S,H3R')))))));
         if (count($servicePrefixes) > 100) { throw new RuntimeException('Delivery-area configuration is invalid.'); }
         foreach ($servicePrefixes as $configured) {

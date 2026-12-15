@@ -45,7 +45,7 @@ erDiagram
     products o|--o{ order_items : references
 ```
 
-The old `ERD.png` depicts Build 1 only. The diagram above shows the original nine-table foundation; the expansion relationships are below.
+[`ERD.png`](ERD.png) shows all 15 tables with their columns, keys and relationships, drawn from `schema.sql`. The diagram above shows the original nine-table foundation; the expansion relationships are below.
 
 ## API mapping and application rules
 
@@ -72,8 +72,8 @@ The old `ERD.png` depicts Build 1 only. The diagram above shows the original nin
   decrement stock, create order lines, and empty the cart. Never trust a
   client-supplied price or total. Currency is CAD; taxes, payment processing,
   coupons and delivery fees are not specified by the current project contract.
-- `delivery_slot_id` is nullable so Build 2 checkout works before Build 3 slot
-  selection. For slot booking, lock the slot row and count its non-cancelled
+- `delivery_slot_id` is nullable because choosing a delivery slot at checkout
+  is optional. For slot booking, lock the slot row and count its non-cancelled
   orders in the same transaction; reject inactive, past or full slots. Capacity
   and aggregate order totals cannot be enforced by row-level CHECK constraints.
 - Status values match OpenAPI: `pending`, `packed`, `out_for_delivery`,

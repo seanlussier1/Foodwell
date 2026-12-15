@@ -53,6 +53,20 @@ try {
     [$status,$body] = callApi($httpPort, 'POST', '/customers/7/addresses', $tokens[7], $address);
     verify($status === 201 && isset($body['id']), 'Customer creates address'); $id=$body['id'];
     verify(callApi($httpPort, 'PATCH', "/customers/7/addresses/$id", $tokens[7], '{"city":"Laval"}')[1]['city'] === 'Laval', 'Owner updates address');
+    $countAddresses = static fn (): int => (int)$pdo->query('SELECT COUNT(*) FROM customer_addresses WHERE customer_id = 7')->fetchColumn();
+    $before = $countAddresses();
+    foreach (['NOT A CODE', '12345', 'D3N 1X1', 'H3N-1X1'] as $badCode) {
+        [$status, $body] = callApi($httpPort, 'POST', '/customers/7/addresses', $tokens[7], json_encode(['label'=>'Bad','recipientName'=>'Synthetic User','addressLine1'=>'1 Example St','city'=>'Montreal','province'=>'QC','postalCode'=>$badCode]));
+        verify($status === 422 && isset($body['error']['details']['postalCode']), "Address with postal code \"$badCode\" is rejected with 422");
+    }
+    verify($countAddresses() === $before, 'Rejected postal codes create no address');
+    [$status, $body] = callApi($httpPort, 'PATCH', "/customers/7/addresses/$id", $tokens[7], '{"postalCode":"NOT A CODE","city":"Quebec"}');
+    verify($status === 422 && isset($body['error']['details']['postalCode']), 'Update with an invalid postal code is rejected');
+    $saved = callApi($httpPort, 'GET', "/customers/7/addresses/$id", $tokens[7])[1];
+    verify($saved['postalCode'] === 'H3N 1X1' && $saved['city'] === 'Laval', 'Rejected update changes nothing');
+    [$status, $body] = callApi($httpPort, 'PATCH', "/customers/7/addresses/$id", $tokens[7], '{"postalCode":" h3s1a1 "}');
+    verify($status === 200 && $body['postalCode'] === 'H3S 1A1', 'Postal code is stored as A1A 1A1');
+    verify(callApi($httpPort, 'PATCH', "/customers/7/addresses/$id", $tokens[7], '{"postalCode":"H3N 1X1"}')[0] === 200, 'Postal code restored');
     [$status, $order] = callApi($httpPort, 'POST', '/orders', $tokens[7], json_encode(['customerId'=>7, 'addressId'=>$id]));
     verify($status === 201 && str_contains($order['deliveryAddress'] ?? '', 'Laval'), 'Checkout copies the owned saved address');
     $orderId = $order['id'];

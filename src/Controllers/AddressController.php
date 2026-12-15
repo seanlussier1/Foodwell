@@ -5,6 +5,7 @@ namespace Foodwell\Controllers;
 
 use Foodwell\Http\ResourceInput;
 use Foodwell\Http\Response;
+use Foodwell\Validation\PostalCode;
 use PDO;
 
 final class AddressController
@@ -122,6 +123,15 @@ final class AddressController
             if ($field === 'countryCode' && $value !== 'CA') {
                 $errors[$field] = 'Only CA is supported.';
                 continue;
+            }
+            if ($field === 'postalCode') {
+                // Only Canadian addresses are supported, so the code must be a real
+                // Canadian postal code. It is stored as "A1A 1A1".
+                $value = PostalCode::normalize($value);
+                if ($value === null) {
+                    $errors[$field] = 'Use a Canadian postal code such as ' . PostalCode::EXAMPLE . '.';
+                    continue;
+                }
             }
             $fields[$column] = $value;
         }
